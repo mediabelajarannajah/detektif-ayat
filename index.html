@@ -23,6 +23,10 @@
             padding: 20px;
             color: #333;
             background-attachment: fixed;
+            /* Tambahan untuk Sticky Footer */
+            display: flex;
+            flex-direction: column;
+        }
         }
         body::before {
             content: '';
@@ -219,7 +223,9 @@
         tr:hover { background: #f9fafb; }
         
         .footer {
-            margin-top: 20px;
+            margin-top: auto; /* Kunci: Mendorong footer ke paling bawah */
+            padding-top: 20px;
+            padding-bottom: 10px;
             font-size: 0.8rem;
             color: rgba(255,255,255,0.9);
             text-align: center;
@@ -248,12 +254,15 @@
 <body>
 
     <!-- 1. INTRO -->
-    <div id="screen-intro" class="screen active">
-        <div style="font-size: 4rem; margin-bottom: 10px;">🌟</div>
-        <h1>Detektif Qur'an 🔍</h1>
-        <p class="subtitle">Petualangan Menyambung Ayat Juz 30</p>
-        <div class="arabic">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</div>
-        <button onclick="checkLocalStorage()">🚀 Mulai Petualangan!</button>
+        <!-- 1. SPLASH SCREEN -->
+    <div id="screen-splash" class="screen active" style="background: transparent; box-shadow: none; backdrop-filter: none; display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 80vh;">
+        <div style="font-size: 5rem; animation: pop 1s infinite alternate;">🌟</div>
+        <h1 style="font-size: 2.5rem; margin-top: 10px;">Detektif Qur'an</h1>
+        <p class="subtitle" style="color: white; text-shadow: 0 2px 4px rgba(0,0,0,0.3);">Petualangan Menyambung Ayat Juz 30</p>
+        <div style="margin-top: 30px; width: 50px; height: 50px; border: 5px solid rgba(255,255,255,0.3); border-top: 5px solid white; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+        <style>
+            @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        </style>
     </div>
 
     <!-- 2. PROFILE -->
@@ -304,15 +313,27 @@
     <!-- 6. LEADERBOARD -->
     <div id="screen-leaderboard" class="screen">
         <h2>🏆 Papan Peringkat</h2>
+        
+        <select id="surah-filter" onchange="filterLeaderboard(this.value)" style="width: 100%; padding: 12px; margin-bottom: 15px; border-radius: 12px; border: 2px solid #e5e7eb; font-family: 'Poppins', sans-serif; font-weight: 600; color: var(--primary-dark);">
+            <option value="Semua">🌟 Semua Surah (Global)</option>
+        </select>
+
         <div id="leaderboard-loading">Memuat data...</div>
         <table id="leaderboard-table" class="hidden">
-            <thead><tr><th>#</th><th>Nama</th><th>Skor</th><th>⭐</th></tr></thead>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Nama</th>
+                    <th>Skor</th>
+                    <th>⭐</th>
+                </tr>
+            </thead>
             <tbody id="leaderboard-body"></tbody>
         </table>
-        <button onclick="showScreen('screen-levels')">🔙 Kembali</button>
+        <button class="secondary" onclick="showScreen('screen-levels')">🔙 Kembali</button>
     </div>
 
-    <div class="footer">Dikembangkan oleh gunadisetia - 0852-61400-390 | © 2026</div>
+    <div class="footer">Dikembangkan oleh gunadisetia - 0852-61-400-390 | © 2026</div>
 
     <script>
         // --- KONFIGURASI ---
@@ -388,30 +409,38 @@
         // --- INISIALISASI ---
         window.onload = async () => {
             await loadSurahData();
-            checkLocalStorage();
-        };
+            // 1. Tampilkan splash screen dulu
+            showScreen('screen-splash');
 
+            // 2. Tunggu 2.5 detik (2500 milidetik), lalu cek data
+            setTimeout(() => {
+                checkLocalStorage();
+            }, 2500);
+        };
+//*
         async function loadSurahData() {
             try {
                 const response = await fetch(JSON_DATA_URL);
                 surahData = await response.json();
             } catch (error) {
                 console.error("Gagal memuat data JSON:", error);
-                alert("Gagal memuat data soal. Pastikan file assets/quran_data.json ada.");
+                alert("Gagal memuat data soal. Pastikan file assets/quran-data.json ada.");
             }
         }
-
+*//
         function checkLocalStorage() {
             const savedPlayer = localStorage.getItem('hafiz_player');
             const savedUnlocked = localStorage.getItem('hafiz_unlocked');
             
             if (savedPlayer) {
+                // Jika data ADA, langsung ke pilihan surah
                 player = JSON.parse(savedPlayer);
                 if (savedUnlocked) unlockedSurahs = JSON.parse(savedUnlocked);
                 document.getElementById('welcome-msg').innerText = `Assalamu'alaikum, ${player.nama}! 👋`;
                 showScreen('screen-levels');
                 renderLevelButtons();
             } else {
+                // Jika data BELUM ADA, langsung ke form isi nama
                 showScreen('screen-profile');
             }
         }
@@ -455,12 +484,24 @@
                 location.reload();
             }
         }
+        
+        let allLeaderboardData = []; // Menyimpan semua data leaderboard dari server
 
         function showScreen(id) {
             document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
             document.getElementById(id).classList.add('active');
+            
             if (id === 'screen-levels') renderLevelButtons();
-            if (id === 'screen-leaderboard') loadLeaderboard();
+            
+            if (id === 'screen-leaderboard') {
+                populateLeaderboardFilter();
+                // Jika data belum ada, fetch dari server. Jika sudah ada, langsung render
+                if (allLeaderboardData.length === 0) {
+                    loadLeaderboard();
+                } else {
+                    filterLeaderboard('Semua');
+                }
+            }
         }
 
         // --- LOGIKA GAME ---
@@ -681,27 +722,78 @@
             document.getElementById('leaderboard-loading').style.display = 'block';
             document.getElementById('leaderboard-table').classList.add('hidden');
             
-            fetch(APPS_SCRIPT_URL + "?t=" + Date.now())
+            // Fetch SEMUA data dari server (tanpa parameter filter)
+            const fetchUrl = `${APPS_SCRIPT_URL}?t=${Date.now()}`;
+            
+            fetch(fetchUrl)
                 .then(res => res.json())
                 .then(data => {
+                    // Simpan semua data di variabel global
+                    allLeaderboardData = data.leaderboard;
+                    
                     document.getElementById('leaderboard-loading').style.display = 'none';
                     document.getElementById('leaderboard-table').classList.remove('hidden');
-                    const tbody = document.getElementById('leaderboard-body');
-                    tbody.innerHTML = '';
-                    data.leaderboard.forEach((row, index) => {
-                        const tr = document.createElement('tr');
-                        tr.innerHTML = `
-                            <td><b>#${index + 1}</b></td>
-                            <td>${row.nama} <br><small style="color:#777">${row.sekolah}</small></td>
-                            <td><b>${row.skor}</b></td>
-                            <td>${"⭐".repeat(row.bintang)}</td>
-                        `;
-                        tbody.appendChild(tr);
-                    });
+                    
+                    // Tampilkan semua data (filter "Semua")
+                    filterLeaderboard('Semua');
                 })
                 .catch(err => {
                     document.getElementById('leaderboard-loading').innerText = "Gagal memuat data.";
+                    console.error(err);
                 });
+        }
+
+        // --- TAMBAHKAN FUNGSI BARU: filterLeaderboard ---
+        function filterLeaderboard(filterSurah) {
+            document.getElementById('leaderboard-table').classList.remove('hidden');
+            const tbody = document.getElementById('leaderboard-body');
+            tbody.innerHTML = '';
+            
+            // Filter data berdasarkan surah yang dipilih
+            let filteredData = allLeaderboardData;
+            if (filterSurah !== 'Semua') {
+                filteredData = allLeaderboardData.filter(row => row.surah === filterSurah);
+            }
+            
+            // Ambil top 10
+            const topData = filteredData.slice(0, 10);
+            
+            if (topData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding: 20px; color: #666;">Belum ada data untuk surah ini. Jadilah yang pertama! 🚀</td></tr>';
+                return;
+            }
+
+            topData.forEach((row, index) => {
+                const tr = document.createElement('tr');
+                
+                // Tampilkan nama surah di bawah nama hanya jika filternya "Semua"
+                const surahDisplay = filterSurah === 'Semua' ? `<br><small style="color:#6366f1; font-weight:600;">📖 ${row.surah}</small>` : '';
+                
+                tr.innerHTML = `
+                    <td><b>#${index + 1}</b></td>
+                    <td>${row.nama}${surahDisplay}<br><small style="color:#777">${row.sekolah}</small></td>
+                    <td><b>${row.skor}</b></td>
+                    <td>${"⭐".repeat(row.bintang)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // --- TAMBAHKAN FUNGSI BARU: populateLeaderboardFilter ---
+        function populateLeaderboardFilter() {
+            const select = document.getElementById('surah-filter');
+            // Simpan opsi "Semua"
+            select.innerHTML = '<option value="Semua">🌟 Semua Surah (Global)</option>';
+            
+            // Isi dropdown dengan surah yang ada di data
+            SURAH_ORDER.forEach(surah => {
+                if (surahData[surah]) {
+                    const option = document.createElement('option');
+                    option.value = surah;
+                    option.innerText = `📖 Surah ${surah}`;
+                    select.appendChild(option);
+                }
+            });
         }
     </script>
 </body>
