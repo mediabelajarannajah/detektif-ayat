@@ -27,7 +27,6 @@
             display: flex;
             flex-direction: column;
         }
-        }
         body::before {
             content: '';
             position: fixed;
@@ -52,6 +51,24 @@
             text-align: center;
         }
         .screen.active { display: block; animation: slideIn 0.5s ease-out; }
+        
+        #screen-splash {
+            background: transparent !important;
+            box-shadow: none !important;
+            backdrop-filter: none !important;
+            display: none; /* Default tersembunyi */
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 80vh;
+            max-width: 100%;
+            margin: 0 auto;
+        }
+        #screen-splash.active {
+            display: flex !important; /* Muncul dengan flex saat class 'active' ada */
+        }
+        /* ---------------------------- */
+        
         @keyframes slideIn {
             from { opacity: 0; transform: translateY(30px) scale(0.95); }
             to { opacity: 1; transform: translateY(0) scale(1); }
@@ -255,9 +272,10 @@
 
     <!-- 1. INTRO -->
         <!-- 1. SPLASH SCREEN -->
-    <div id="screen-splash" class="screen active" style="background: transparent; box-shadow: none; backdrop-filter: none; display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 80vh;">
+        <!-- 1. SPLASH SCREEN -->
+    <div id="screen-splash" class="screen active">
         <div style="font-size: 5rem; animation: pop 1s infinite alternate;">🌟</div>
-        <h1 style="font-size: 2.5rem; margin-top: 10px;">Detektif Qur'an</h1>
+        <h1 style="font-size: 2.5rem; margin-top: 10px; color: white; text-shadow: 0 2px 4px rgba(0,0,0,0.3);">Detektif Qur'an</h1>
         <p class="subtitle" style="color: white; text-shadow: 0 2px 4px rgba(0,0,0,0.3);">Petualangan Menyambung Ayat Juz 30</p>
         <div style="margin-top: 30px; width: 50px; height: 50px; border: 5px solid rgba(255,255,255,0.3); border-top: 5px solid white; border-radius: 50%; animation: spin 1s linear infinite;"></div>
         <style>
@@ -417,7 +435,7 @@
                 checkLocalStorage();
             }, 2500);
         };
-//*
+        
         async function loadSurahData() {
             try {
                 const response = await fetch(JSON_DATA_URL);
@@ -427,7 +445,7 @@
                 alert("Gagal memuat data soal. Pastikan file assets/quran-data.json ada.");
             }
         }
-*//
+
         function checkLocalStorage() {
             const savedPlayer = localStorage.getItem('hafiz_player');
             const savedUnlocked = localStorage.getItem('hafiz_unlocked');
